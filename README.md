@@ -338,6 +338,6 @@ The core collections managed by Mongoose are mapped for high performance:
 
 <div align="center">
 
-Made with ☕ by **Viraj Padaval**
+Made with ☕ by **Shreyash Desai**
 
 </div>
