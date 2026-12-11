@@ -14,10 +14,6 @@
 
 <br />
 
-| 🌐 Live Demo |
-|:---:|
-| `https://quantpilot-ai.vercel.app/` *(Example URL)* |
-
 
 </div>
 
