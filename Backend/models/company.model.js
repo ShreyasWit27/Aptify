@@ -1,9 +1,6 @@
 const mongoose = require("mongoose");
 
-// Company is just a lookup table — name + metadata
-// Seeded by admin via seed script
-// No user-facing creation endpoint needed
-
+// Company lookup table for company-patterned placement mock simulations
 const companySchema = new mongoose.Schema(
   {
     name: {
@@ -12,7 +9,16 @@ const companySchema = new mongoose.Schema(
       unique: true,
       trim: true,
     },
-    // Optional: logo URL, description for frontend display
+    shortCode: {
+      type: String,
+      default: null,
+      trim: true,
+    },
+    difficulty: {
+      type: String,
+      enum: ["Easy", "Medium", "Hard"],
+      default: "Medium",
+    },
     logoUrl: {
       type: String,
       default: null,
@@ -24,7 +30,5 @@ const companySchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
-
-companySchema.index({ name: 1 }, { unique: true });
 
 module.exports = mongoose.model("Company", companySchema);

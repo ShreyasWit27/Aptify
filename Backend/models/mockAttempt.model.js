@@ -1,11 +1,5 @@
 const mongoose = require("mongoose");
 
-// Added: frozenQuestions array to freeze paper at generation time
-// Added: status field to distinguish generated vs submitted
-// Added: duration from MockConfig (needed for server-side timer validation)
-// Removed: score + percentage at schema level (always computed on result, never stored) 
-// This matches your existing analytics philosophy — derive, never store
-
 const mockAttemptSchema = new mongoose.Schema(
   {
     userId: {
@@ -18,8 +12,31 @@ const mockAttemptSchema = new mongoose.Schema(
       ref: "Company",
       required: true,
     },
-    // Frozen at generation time — array of { questionId, sectionId }
-    // This is the "paper" — immutable once created
+    mockConfigId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "MockConfig",
+      default: null,
+    },
+    testName: {
+      type: String,
+      default: "Placement Mock Test",
+    },
+    categorySlug: {
+      type: String,
+      default: "full-mock",
+    },
+    difficulty: {
+      type: String,
+      default: "Medium",
+    },
+    maxMarks: {
+      type: Number,
+      default: null,
+    },
+    negativeMarking: {
+      type: Number,
+      default: 0,
+    },
     frozenQuestions: [
       {
         questionId: {
@@ -45,7 +62,7 @@ const mockAttemptSchema = new mongoose.Schema(
     },
     startedAt: {
       type: Date,
-      default: null, // set when user actually starts (first question view)
+      default: null,
     },
     submittedAt: {
       type: Date,

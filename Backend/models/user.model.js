@@ -37,10 +37,20 @@ const userSchema = new mongoose.Schema(
       default: "student",
       enum: ["student","admin"],
     },
+    dailyGoal: {
+      type: Number,
+      default: 20,
+      min: 5,
+      max: 200,
+    },
     insight: {
-    text: String,
-    lastGeneratedAt: Date,
-  },
+      text: String,
+      lastGeneratedAt: Date,
+      attemptsAtGeneration: {
+        type: Number,
+        default: 0,
+      },
+    },
   },
   { timestamps: true }
 );

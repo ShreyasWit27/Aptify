@@ -1,22 +1,53 @@
 const mongoose = require("mongoose");
 
-// MockConfig is the "template" for a company's exam pattern
-// One config per company — seeded by admin
-// difficultyMix values must sum to questionCount per section
-// Example for TCS NQT Quant section (30 questions): easy:10, medium:15, hard:5
-
+// MockConfig defines each test category structure for a company (e.g., Quant, Logical, Verbal, Technical, Full Mock)
 const mockConfigSchema = new mongoose.Schema(
   {
     companyId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Company",
       required: true,
-      unique: true,
+    },
+    categorySlug: {
+      type: String,
+      required: true,
+      default: "full-mock",
+      trim: true,
+    },
+    categoryCode: {
+      type: String,
+      default: "E",
+      trim: true,
+    },
+    testName: {
+      type: String,
+      required: true,
+      default: "Full Placement Mock Test",
+      trim: true,
+    },
+    difficulty: {
+      type: String,
+      enum: ["Easy", "Medium", "Hard"],
+      default: "Medium",
     },
     duration: {
       type: Number,
       required: true,
       min: 1, // in minutes — converted to seconds in controller
+    },
+    maxMarks: {
+      type: Number,
+      default: null,
+      min: 1,
+    },
+    negativeMarking: {
+      type: Number,
+      default: 0, // marks deducted per wrong answer (0 = no negative marking)
+      min: 0,
+    },
+    instructions: {
+      type: [String],
+      default: [],
     },
     sections: [
       {
@@ -41,6 +72,6 @@ const mockConfigSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-mockConfigSchema.index({ companyId: 1 }, { unique: true });
+mockConfigSchema.index({ companyId: 1, categorySlug: 1 }, { unique: true });
 
 module.exports = mongoose.model("MockConfig", mockConfigSchema);
