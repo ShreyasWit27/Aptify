@@ -121,7 +121,7 @@ function Signup() {
                 name="name"
                 value={formData.name}
                 onChange={onChangeHandler}
-                placeholder="Viraj Padaval"
+                placeholder="Shreyash Desai"
                 className="w-full bg-background/50 dark:bg-background/20 border border-border/60 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all placeholder:text-foreground/20 text-sm"
                 required
               />
@@ -137,7 +137,7 @@ function Signup() {
                 name="email"
                 value={formData.email}
                 onChange={onChangeHandler}
-                placeholder="viraj@quant.com"
+                placeholder="shreyash@quant.com"
                 className="w-full bg-background/50 dark:bg-background/20 border border-border/60 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all placeholder:text-foreground/20 text-sm"
                 required
               />

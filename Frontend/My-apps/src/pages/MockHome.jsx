@@ -1,280 +1,357 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  Search,
+  Clock,
+  FileText,
+  ArrowRight,
+  RotateCcw,
+  ArrowUpRight,
+  ShieldCheck,
+} from "lucide-react";
 import Navbar from "../components/Navbar";
-import { getCompanies, generateMock, getMockHistory } from "../api/mock.api";
-import { Rocket, Clock, FileText, ChevronRight, RotateCcw, ArrowUpRight } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import Background3D from "../components/Background3D";
+import CompanyBadge from "../components/CompanyBadge";
 import Loader from "./Loader";
+import { getCompanies, getMockHistory } from "../api/mock.api";
+
+const DIFFICULTY_FILTERS = ["All Companies", "Easy", "Medium", "Hard"];
+
+const DIFFICULTY_BADGE_STYLES = {
+  Easy: "bg-primary/15 text-card-title border-primary/30",
+  Medium: "bg-surface text-secondary-text border-border",
+  Hard: "bg-surface text-foreground border-primary/50",
+};
+
+const formatDuration = (seconds) => {
+  if (!seconds && seconds !== 0) return "—";
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  if (mins === 0) return `${secs}s`;
+  return `${mins}m ${secs}s`;
+};
 
 const MockHome = () => {
   const [companies, setCompanies] = useState([]);
   const [history, setHistory] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [difficultyFilter, setDifficultyFilter] = useState("All Companies");
   const [loading, setLoading] = useState(true);
-  const [generatingId, setGeneratingId] = useState(null);
-  const [selected, setSelected] = useState(0); // index of featured company
+  const [error, setError] = useState(null);
   const navigate = useNavigate();
 
   useEffect(() => {
+    let mounted = true;
     const fetchData = async () => {
       try {
         const [companiesData, historyData] = await Promise.all([
           getCompanies(),
           getMockHistory(),
         ]);
-        setCompanies(companiesData.companies || []);
-        setHistory(historyData || []);
-      } catch (error) {
-        console.error("Failed to load mock data:", error);
+        if (!mounted) return;
+        setCompanies(companiesData?.companies || []);
+        setHistory(historyData?.history || []);
+      } catch (err) {
+        console.error("Failed to load mock data:", err);
+        if (mounted) setError("Unable to load mock test catalog right now.");
       } finally {
-        setLoading(false);
+        if (mounted) setLoading(false);
       }
     };
     fetchData();
+    return () => {
+      mounted = false;
+    };
   }, []);
 
-  const handleStartMock = async (companyId) => {
-    if (generatingId !== null) return; // prevent double-click
-    setGeneratingId(companyId);
-    try {
-      const response = await generateMock(companyId);
-      navigate(`/mock/${response.mockAttemptId}`);
-    } catch (error) {
-      setGeneratingId(null);
-      alert("Error generating simulation.");
-    }
-  };
+  const filteredCompanies = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return companies.filter((company) => {
+      const matchesDifficulty =
+        difficultyFilter === "All Companies" ||
+        company.difficulty === difficultyFilter;
+      const matchesQuery =
+        !query ||
+        company.name.toLowerCase().includes(query) ||
+        (company.description || "").toLowerCase().includes(query);
+      return matchesDifficulty && matchesQuery;
+    });
+  }, [companies, searchQuery, difficultyFilter]);
 
-  if (loading)
+  if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader />
       </div>
     );
-
-  const featured = companies[selected] ?? null;
-  const isGeneratingFeatured = featured && generatingId === featured.companyId;
+  }
 
   return (
-    <div className="min-h-screen bg-background transition-colors duration-500">
+    <div className="min-h-screen bg-background text-foreground transition-colors duration-500 overflow-x-hidden">
+      <Background3D />
       <Navbar />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-16 space-y-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-8 pb-20 space-y-10">
+        {/* Header */}
+        <header className="space-y-4 border-b border-border pb-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div className="space-y-2">
+              <p className="text-[10px] font-black uppercase tracking-[0.25em] text-card-title">
+                Placement Practice Simulations
+              </p>
+              <h1 className="text-3xl md:text-5xl font-heading font-black tracking-tight text-foreground">
+                COMPANY-BASED MOCK TESTS
+              </h1>
+              <p className="text-sm md:text-base text-secondary-text">
+                Practice smarter. Prepare better. Crack your dream company.
+              </p>
+            </div>
 
-        {/* ── PAGE LABEL ── */}
-        <div className="flex items-center gap-3">
-          <span className="text-[10px] font-black uppercase tracking-[0.25em] text-foreground/30">Mock Tests</span>
-          <div className="h-px flex-1 bg-border/40" />
-          <span className="text-[10px] font-black uppercase tracking-widest text-foreground/20">{companies.length} simulations</span>
-        </div>
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-border bg-surface text-xs text-module-label shrink-0">
+              <ShieldCheck size={15} className="text-card-title shrink-0" />
+              <span>Unofficial practice simulations for placement prep</span>
+            </div>
+          </div>
 
-        {/* ── MAIN SPLIT PANEL ── */}
-        <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 lg:items-stretch">
-
-          {/* ────── LEFT: FEATURED LAUNCH PANEL ────── */}
-          <AnimatePresence mode="wait">
-            {featured && (
-              <motion.div
-                key={featured._id}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.22 }}
-                className="lg:w-[420px] xl:w-[460px] flex-shrink-0 glass-card border-border/30 flex flex-col overflow-hidden relative"
-              >
-                {/* Subtle background glyph */}
-                <div className="absolute top-0 right-0 w-48 h-48 rounded-full bg-primary/[0.04] blur-3xl pointer-events-none" />
-
-                <div className="flex-1 p-8 md:p-10 flex flex-col gap-6 relative z-10">
-
-                  {/* Logo + year row */}
-                  <div className="flex items-start justify-between">
-                    <div className="w-16 h-16 rounded-2xl bg-white dark:bg-white/5 border border-border/50 flex items-center justify-center shadow-sm overflow-hidden p-2">
-                      {featured.logoUrl ? (
-                        <img src={featured.logoUrl} alt={featured.name} className="w-full h-full object-contain" />
-                      ) : (
-                        <span className="text-2xl font-black text-primary">{featured.name[0]}</span>
-                      )}
-                    </div>
-                    <span className="text-[9px] font-black tracking-[0.3em] uppercase text-primary/40 border border-primary/10 px-2 py-1 rounded-lg bg-primary/5">
-                      2026
-                    </span>
-                  </div>
-
-                  {/* Company name + description */}
-                  <div className="space-y-2">
-                    <h1 className="text-3xl md:text-4xl font-heading font-black tracking-tight leading-tight">
-                      {featured.name}
-                    </h1>
-                    <p className="text-sm text-foreground/45 leading-relaxed max-w-sm">
-                      {featured.description}
-                    </p>
-                  </div>
-
-                  {/* Stats row */}
-                  <div className="flex items-center gap-6 pt-1">
-                    <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-xl bg-muted flex items-center justify-center">
-                        <Clock className="w-3.5 h-3.5 text-foreground/40" />
-                      </div>
-                      <div>
-                        <p className="text-[10px] font-bold opacity-30 uppercase tracking-widest leading-none">Duration</p>
-                        <p className="text-sm font-black mt-0.5">{featured.duration || "60m"}</p>
-                      </div>
-                    </div>
-                    <div className="w-px h-8 bg-border/50" />
-                    <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-xl bg-muted flex items-center justify-center">
-                        <FileText className="w-3.5 h-3.5 text-foreground/40" />
-                      </div>
-                      <div>
-                        <p className="text-[10px] font-bold opacity-30 uppercase tracking-widest leading-none">Questions</p>
-                        <p className="text-sm font-black mt-0.5">{featured.totalQuestions || "40"}</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Launch button — pinned to bottom */}
-                <button
-                  onClick={() => handleStartMock(featured.companyId)}
-                  disabled={generatingId !== null}
-                  className={`w-full py-5 flex items-center justify-center gap-3 font-bold text-sm tracking-wide transition-all duration-300 border-t border-border/20
-                    ${isGeneratingFeatured
-                      ? "bg-primary text-white cursor-wait"
-                      : generatingId !== null
-                      ? "bg-muted/50 text-foreground/20 cursor-not-allowed"
-                      : "bg-primary/5 hover:bg-primary text-primary hover:text-white group"
-                    }`}
-                >
-                  {isGeneratingFeatured ? (
-                    <>
-                      <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
-                        <path className="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                      </svg>
-                      Preparing Test...
-                    </>
-                  ) : (
-                    <>
-                      <Rocket className="w-4 h-4" />
-                      Launch Simulation
-                    </>
-                  )}
-                </button>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* ────── RIGHT: COMPANY SELECTOR LIST ────── */}
-          <div className="flex-1 flex flex-col gap-2 min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-widest text-foreground/25 px-1 mb-1">
-              Select Company
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2 lg:max-h-[500px] lg:overflow-y-auto pr-1 scrollbar-hide">
-              {companies.map((company, index) => {
-                const isActive = selected === index;
-                const isGeneratingThis = generatingId === company.companyId;
+          {/* Search & Difficulty Filters */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {DIFFICULTY_FILTERS.map((level) => {
+                const active = difficultyFilter === level;
                 return (
-                  <motion.button
-                    key={company._id}
-                    initial={{ opacity: 0, x: 12 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.04 }}
-                    onClick={() => { if (!generatingId) setSelected(index); }}
-                    className={`w-full flex items-center gap-4 px-4 py-3.5 rounded-2xl border text-left transition-all duration-200 group
-                      ${isActive
-                        ? "bg-surface border-primary/30 shadow-md"
-                        : "bg-transparent border-border/30 hover:border-border/60 hover:bg-surface/50"
-                      }`}
+                  <button
+                    key={level}
+                    type="button"
+                    onClick={() => setDifficultyFilter(level)}
+                    className={`px-4 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                      active
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-surface text-secondary-text border-border hover:border-primary/50 hover:text-foreground"
+                    }`}
                   >
-                    {/* Mini logo */}
-                    <div className={`w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center border overflow-hidden p-1.5 transition-colors
-                      ${isActive ? "bg-white dark:bg-white/10 border-border/50" : "bg-muted/40 border-transparent"}
-                    `}>
-                      {company.logoUrl ? (
-                        <img src={company.logoUrl} alt={company.name} className="w-full h-full object-contain" />
-                      ) : (
-                        <span className="text-sm font-black text-primary">{company.name[0]}</span>
-                      )}
-                    </div>
-
-                    {/* Info */}
-                    <div className="flex-1 min-w-0">
-                      <p className={`text-sm font-bold truncate transition-colors ${isActive ? "text-foreground" : "text-foreground/60 group-hover:text-foreground"}`}>
-                        {company.name}
-                      </p>
-                      <p className="text-[10px] text-foreground/30 mt-0.5 font-medium">
-                        {company.totalQuestions || "40"} Qs · {company.duration || "60m"}
-                      </p>
-                    </div>
-
-                    {/* State indicator */}
-                    <div className="flex-shrink-0">
-                      {isGeneratingThis ? (
-                        <svg className="w-4 h-4 animate-spin text-primary" viewBox="0 0 24 24" fill="none">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
-                          <path className="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                        </svg>
-                      ) : (
-                        <ChevronRight className={`w-4 h-4 transition-all ${isActive ? "text-primary opacity-100" : "opacity-0 group-hover:opacity-30"}`} />
-                      )}
-                    </div>
-                  </motion.button>
+                    {level}
+                  </button>
                 );
               })}
             </div>
+
+            <div className="relative w-full md:w-72">
+              <Search
+                size={15}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-module-label pointer-events-none"
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search companies..."
+                className="w-full !pl-10 !pr-4 !py-2.5 !rounded-xl bg-surface border border-border text-sm text-foreground placeholder:text-module-label"
+              />
+            </div>
           </div>
-        </div>
+        </header>
 
-        {/* ── HISTORY SECTION ── */}
-        {history.length > 0 && (
-          <section className="space-y-3">
-            {/* Section label */}
-            <div className="flex items-center gap-3">
-              <RotateCcw className="w-3 h-3 text-foreground/25" />
-              <span className="text-[10px] font-black uppercase tracking-widest text-foreground/25">Past Attempts</span>
-              <div className="h-px flex-1 bg-border/30" />
-            </div>
-
-            {/* Timeline-style history rows */}
-            <div className="glass-card border-border/20 overflow-hidden divide-y divide-border/10">
-              {history.map((attempt, index) => (
-                <motion.div
-                  key={attempt._id}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.05 * index }}
-                  className="flex items-center gap-4 px-5 py-4 hover:bg-primary/[0.025] transition-colors group"
-                >
-                  {/* Score badge */}
-                  <div className="flex-shrink-0 w-12 h-12 rounded-2xl bg-muted/50 flex flex-col items-center justify-center border border-border/30">
-                    <span className="text-[13px] font-black text-primary leading-none">{attempt.score}</span>
-                    <span className="text-[8px] font-bold opacity-30 uppercase mt-0.5">Score</span>
-                  </div>
-
-                  {/* Company + date */}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-foreground/80 truncate">{attempt.companyName}</p>
-                    <p className="text-[10px] text-foreground/30 mt-0.5">
-                      {new Date(attempt.createdAt).toLocaleDateString("en-IN", {
-                        day: "numeric", month: "short", year: "numeric"
-                      })}
-                    </p>
-                  </div>
-
-                  {/* View button */}
-                  <button
-                    onClick={() => navigate(`/mock/${attempt._id}/result`)}
-                    className="flex-shrink-0 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-foreground/30 hover:text-primary transition-colors opacity-0 group-hover:opacity-100"
-                  >
-                    Review <ArrowUpRight className="w-3 h-3" />
-                  </button>
-                </motion.div>
-              ))}
-            </div>
-          </section>
+        {error && (
+          <div className="rounded-xl border border-rose-500/40 bg-surface px-4 py-3 text-xs font-semibold text-rose-400">
+            {error}
+          </div>
         )}
 
+        {/* Company Cards Grid */}
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-1 h-4 bg-card-title rounded-full" />
+              <h2 className="text-[11px] font-black uppercase tracking-[0.35em] text-secondary-text">
+                Featured Companies
+              </h2>
+            </div>
+            <span className="text-xs font-semibold text-module-label">
+              {filteredCompanies.length}{" "}
+              {filteredCompanies.length === 1 ? "company" : "companies"}
+            </span>
+          </div>
+
+          {filteredCompanies.length === 0 ? (
+            <div className="glass-card p-10 text-center border border-border shadow-none space-y-3">
+              <p className="text-sm font-semibold text-foreground">
+                No companies match your search or difficulty filter.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setDifficultyFilter("All Companies");
+                }}
+                className="text-xs font-bold text-card-title hover:underline cursor-pointer"
+              >
+                Reset filters
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              {filteredCompanies.map((company) => {
+                const badgeClass =
+                  DIFFICULTY_BADGE_STYLES[company.difficulty] ||
+                  DIFFICULTY_BADGE_STYLES.Medium;
+
+                return (
+                  <div
+                    key={company.companyId}
+                    className="glass-card p-6 border border-border hover:border-primary/60 shadow-none flex flex-col justify-between gap-5 transition-colors"
+                  >
+                    <div className="space-y-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <CompanyBadge
+                          name={company.name}
+                          shortCode={company.shortCode}
+                          logoUrl={company.logoUrl}
+                        />
+                        <span
+                          className={`text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full border ${badgeClass}`}
+                        >
+                          {company.difficulty}
+                        </span>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <h3 className="text-xl font-heading font-bold text-card-title tracking-tight">
+                          {company.name}
+                        </h3>
+                        <p className="text-xs text-secondary-text leading-relaxed line-clamp-3">
+                          {company.description}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-4 pt-4 border-t border-border">
+                      <div className="flex items-center justify-between text-xs text-module-label">
+                        <span className="inline-flex items-center gap-1.5">
+                          <FileText size={13} className="text-card-title" />
+                          <strong className="text-foreground">
+                            {company.availableTests}
+                          </strong>{" "}
+                          Mock Tests
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <Clock size={13} className="text-card-title" />
+                          Up to {company.duration}m
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate(`/mock/company/${company.companyId}`)
+                        }
+                        className="btn-primary w-full !py-2.5 !rounded-xl !text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <span>Explore Tests</span>
+                        <ArrowRight size={14} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* User Test History */}
+        <section className="space-y-4 pt-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <RotateCcw size={15} className="text-card-title" />
+              <h2 className="text-[11px] font-black uppercase tracking-[0.35em] text-secondary-text">
+                Your Test History
+              </h2>
+            </div>
+            <span className="text-xs font-semibold text-module-label">
+              {history.length} {history.length === 1 ? "attempt" : "attempts"}
+            </span>
+          </div>
+
+          {history.length === 0 ? (
+            <div className="glass-card p-8 text-center border border-border shadow-none">
+              <p className="text-sm text-secondary-text">
+                You have not completed any mock tests yet. Select a company above to get started.
+              </p>
+            </div>
+          ) : (
+            <div className="glass-card border border-border shadow-none overflow-hidden divide-y divide-border">
+              {history.map((attempt) => (
+                <div
+                  key={attempt.mockAttemptId}
+                  className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-background/30 transition-colors"
+                >
+                  <div className="flex items-center gap-4 min-w-0">
+                    <CompanyBadge
+                      name={attempt.company?.name || "Mock"}
+                      shortCode={attempt.company?.shortCode}
+                      logoUrl={attempt.company?.logoUrl}
+                      size="sm"
+                    />
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-sm font-bold text-foreground truncate">
+                        {attempt.testName}
+                      </p>
+                      <p className="text-xs text-module-label">
+                        {attempt.submittedAt
+                          ? new Date(attempt.submittedAt).toLocaleDateString(
+                              "en-IN",
+                              {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              }
+                            )
+                          : "—"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+                    <div className="text-left sm:text-right">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-module-label">
+                        Score
+                      </p>
+                      <p className="text-sm font-black text-card-title">
+                        {attempt.score}
+                      </p>
+                    </div>
+                    <div className="text-left sm:text-right">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-module-label">
+                        Accuracy
+                      </p>
+                      <p className="text-sm font-black text-foreground">
+                        {attempt.accuracy}%
+                      </p>
+                    </div>
+                    <div className="text-left sm:text-right">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-module-label">
+                        Time Taken
+                      </p>
+                      <p className="text-sm font-bold text-secondary-text">
+                        {formatDuration(attempt.durationTaken)}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(`/mock/${attempt.mockAttemptId}/result`)
+                      }
+                      className="px-3.5 py-2 rounded-xl border border-border bg-background/60 hover:border-primary/60 text-xs font-bold text-card-title hover:text-foreground inline-flex items-center gap-1 transition-colors cursor-pointer"
+                    >
+                      <span>Review</span>
+                      <ArrowUpRight size={14} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       </main>
     </div>
   );

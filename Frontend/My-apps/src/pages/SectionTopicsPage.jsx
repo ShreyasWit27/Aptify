@@ -54,17 +54,17 @@ const SectionTopicsPage = () => {
           </div>
           
           {/* ── REFINED STAT STRIP ── */}
-          <div className="flex items-center gap-0 glass-card !rounded-2xl border-border/20 overflow-hidden shadow-xl self-start md:self-center">
+          <div className="flex items-center gap-0 glass-card !rounded-2xl border border-border overflow-hidden shadow-sm self-start md:self-center">
 
             {/* Overall progress stat */}
             <div className="flex items-center gap-3 px-5 py-4">
               {/* Mini animated arc */}
               <div className="relative w-10 h-10 flex-shrink-0">
                 <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
-                  <circle cx="18" cy="18" r="14" fill="none" className="stroke-border/40" strokeWidth="3" />
+                  <circle cx="18" cy="18" r="14" fill="none" className="stroke-progress-track" strokeWidth="3" />
                   <motion.circle
                     cx="18" cy="18" r="14" fill="none"
-                    className="stroke-primary"
+                    className="stroke-card-title"
                     strokeWidth="3"
                     strokeLinecap="round"
                     initial={{ strokeDasharray: "0 87.96" }}
@@ -73,54 +73,46 @@ const SectionTopicsPage = () => {
                   />
                 </svg>
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="text-[9px] font-black text-primary">{data.progress}%</span>
+                  <span className="text-[9px] font-black text-foreground">{data.progress}%</span>
                 </div>
               </div>
               <div>
-                <p className="text-[8px] font-black uppercase tracking-[0.2em] text-foreground/30 leading-none mb-0.5">Overall</p>
-                <p className="text-lg font-heading font-black tracking-tight text-foreground leading-none">{data.progress}<span className="text-sm text-foreground/40">%</span></p>
+                <p className="text-[8px] font-black uppercase tracking-[0.2em] text-module-label leading-none mb-0.5">Overall</p>
+                <p className="text-lg font-heading font-black tracking-tight text-foreground leading-none">{data.progress}<span className="text-sm text-secondary-text">%</span></p>
               </div>
             </div>
 
             {/* Divider */}
-            <div className="w-px h-10 bg-border/40 flex-shrink-0" />
+            <div className="w-px h-10 bg-border flex-shrink-0" />
 
             {/* Module count stat */}
             <div className="px-5 py-4 text-center">
-              <p className="text-[8px] font-black uppercase tracking-[0.2em] text-foreground/30 leading-none mb-0.5">Modules</p>
+              <p className="text-[8px] font-black uppercase tracking-[0.2em] text-module-label leading-none mb-0.5">Modules</p>
               <p className="text-lg font-heading font-black tracking-tight text-foreground leading-none">{data.topics.length}</p>
             </div>
 
           </div>
         </div>
 
-        {/* --- STAGGERED BENTO GRID --- */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8">
-          {data.topics.map((topic, index) => {
-            // Strategic Geometric Spanning Pattern
-            let span = "md:col-span-4"; 
-            if (index % 4 === 0) span = "md:col-span-8"; 
-            if (index % 4 === 3) span = "md:col-span-6"; 
-            if (index % 4 === 2) span = "md:col-span-6"; 
-
-            return (
-              <motion.div
-                key={topic.topicId}
-                initial={{ opacity: 0, scale: 0.98, y: 15 }}
-                whileInView={{ opacity: 1, scale: 1, y: 0 }}
-                viewport={{ once: true, margin: "-50px" }}
-                transition={{ duration: 0.5, delay: (index % 4) * 0.08 }}
-                className={span}
-              >
-                <TopicBentoTile 
-                  topic={topic} 
-                  sectionSlug={sectionId} 
-                  index={index} 
-                  spanClass="h-full"
-                />
-              </motion.div>
-            );
-          })}
+        {/* --- 2-COLUMN ALIGNED GRID --- */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+          {data.topics.map((topic, index) => (
+            <motion.div
+              key={topic.topicId}
+              initial={{ opacity: 0, scale: 0.98, y: 15 }}
+              whileInView={{ opacity: 1, scale: 1, y: 0 }}
+              viewport={{ once: true, margin: "-50px" }}
+              transition={{ duration: 0.5, delay: (index % 2) * 0.08 }}
+              className="h-full"
+            >
+              <TopicBentoTile
+                topic={topic}
+                sectionSlug={sectionId}
+                index={index}
+                spanClass="h-full"
+              />
+            </motion.div>
+          ))}
         </div>
 
         {/* --- MINIMALIST FOOTER --- */}

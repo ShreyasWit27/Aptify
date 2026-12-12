@@ -2,10 +2,11 @@ import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { getPracticeReview } from "../api/practice.api";
 import { PerformanceStrip, AccuracyVsTimeChart, ReviewCard } from "../components/ReviewComponents";
-import { motion } from "framer-motion";
+import { motion as Motion } from "framer-motion";
 import Navbar from "../components/Navbar";
 import Background3D from "../components/Background3D";
 import Loader from "./Loader";
+import { preventCopyProps } from "../utils/copyProtection";
 
 function PracticeReviewPage() {
   const { sessionId } = useParams();
@@ -57,7 +58,7 @@ function PracticeReviewPage() {
         <div className="max-w-[850px] mx-auto">
 
           {/* ── Header ── */}
-          <motion.header
+          <Motion.header
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             className="mb-8 border-b border-border/15 pb-6"
@@ -68,7 +69,7 @@ function PracticeReviewPage() {
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-heading font-black tracking-tighter text-foreground">
               How Did You <span className="text-primary italic">Perform?</span>
             </h1>
-          </motion.header>
+          </Motion.header>
 
           {/* ── Performance Strip ── */}
           <PerformanceStrip analytics={data.analytics} />
@@ -88,7 +89,7 @@ function PracticeReviewPage() {
                 >
                   {tab}{tab === "Incorrect" && ` (${incorrectCount})`}
                   {activeFilter === tab && (
-                    <motion.div
+                    <Motion.div
                       layoutId="tabUnderline"
                       className="absolute bottom-0 left-0 w-full h-0.5 bg-primary rounded-full"
                     />
@@ -103,17 +104,17 @@ function PracticeReviewPage() {
           </div>
 
           {/* ── Review Cards ── */}
-          <div className="space-y-2.5">
+          <div className="space-y-2.5 no-copy" {...preventCopyProps}>
             {filteredReview.length > 0 ? (
               filteredReview.map((item, i) => (
-                <motion.div
+                <Motion.div
                   key={item.questionId}
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.04, duration: 0.3 }}
                 >
                   <ReviewCard item={item} />
-                </motion.div>
+                </Motion.div>
               ))
             ) : (
               <div className="py-16 text-center text-foreground/25 text-xs italic border border-dashed border-border/30 rounded-2xl">

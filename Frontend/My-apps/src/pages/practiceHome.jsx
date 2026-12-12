@@ -10,13 +10,13 @@ import Loader from './Loader';
 /* ── Reusable section label — same pattern as Dashboard ── */
 const SectionLabel = ({ children, badge }) => (
   <div className="flex items-center gap-3 px-0.5 mb-4">
-    <div className="w-1 h-4 bg-primary rounded-full" />
-    <h3 className="text-[11px] font-black uppercase tracking-[0.45em] text-foreground/50">
+    <div className="w-1 h-4 bg-card-title rounded-full" />
+    <h3 className="text-[11px] font-black uppercase tracking-[0.45em] text-secondary-text">
       {children}
     </h3>
     {badge && (
       <span className="ml-auto text-[9px] font-black uppercase tracking-widest
-        px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+        px-2 py-0.5 rounded-full bg-primary/15 text-card-title border border-border">
         {badge}
       </span>
     )}
@@ -25,7 +25,7 @@ const SectionLabel = ({ children, badge }) => (
 
 /* ── Horizontal scroll hint — visible on mobile only ── */
 const ScrollHint = () => (
-  <p className="text-[9px] font-bold uppercase tracking-widest text-foreground/25
+  <p className="text-[9px] font-bold uppercase tracking-widest text-module-label
     text-right pr-1 mt-1 md:hidden">
     ← swipe to see more →
   </p>
@@ -115,13 +115,13 @@ const PracticeHome = () => {
 
           {/* ── Page Header ── */}
           <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4
-            border-b border-border/20 pb-6">
+            border-b border-border pb-6">
             <div className="space-y-1.5">
               <motion.h1
                 initial={{ opacity: 0, x: -16 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.5 }}
-                className="text-3xl md:text-4xl lg:text-5xl font-heading font-black tracking-tighter"
+                className="text-3xl md:text-4xl lg:text-5xl font-heading font-black tracking-tighter text-foreground"
               >
                 Practice Home
               </motion.h1>
@@ -129,7 +129,7 @@ const PracticeHome = () => {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.2, duration: 0.5 }}
-                className="text-foreground/40 font-medium text-sm"
+                className="text-secondary-text font-medium text-sm"
               >
                 Sharpen your aptitude skills through structured domains.
               </motion.p>
@@ -145,7 +145,7 @@ const PracticeHome = () => {
               >
                 {masteredCount > 0 && (
                   <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl
-                    bg-secondary/8 border border-secondary/20 text-[11px] font-black text-secondary">
+                    bg-primary/15 border border-border text-[11px] font-black text-card-title">
                     ✅ {masteredCount} Mastered
                   </div>
                 )}
@@ -160,7 +160,7 @@ const PracticeHome = () => {
             </SectionLabel>
 
             {state.sections.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
                 {state.sections.map((section, i) => (
                   <motion.div
                     key={section.id}
@@ -171,6 +171,7 @@ const PracticeHome = () => {
                       duration: 0.45,
                       ease: [0.23, 1, 0.32, 1],
                     }}
+                    className="h-full"
                   >
                     <SectionCard
                       sectionName={section.name}
@@ -185,8 +186,8 @@ const PracticeHome = () => {
                 ))}
               </div>
             ) : (
-              <div className="py-12 text-center text-foreground/25 italic text-xs tracking-wide
-                border border-dashed border-border/30 rounded-2xl">
+              <div className="py-12 text-center text-module-label italic text-xs tracking-wide
+                border border-dashed border-border rounded-2xl">
                 No domains available yet.
               </div>
             )}
