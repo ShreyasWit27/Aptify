@@ -1,41 +1,35 @@
 const express = require("express");
 const router = express.Router();
 const auth = require("../middlewares/auth.middleware");
+const adminMiddleware = require("../middlewares/admin.middleware");
 const {
   getCompanies,
+  getCompanyById,
   generateMock,
   startMock,
   submitMock,
   getMockResult,
   getMockHistory,
+  getAdminSections,
+  updateAdminMockConfig,
+  upsertAdminMockConfig,
 } = require("../controllers/mock.controller");
 const { cacheMiddleware } = require("../middlewares/cache.middleware");
 
 // ── Public ────────────────────────────────────────────────────
-router.get("/companies", cacheMiddleware(3600), getCompanies);
+router.get("/companies", cacheMiddleware(300), getCompanies);
+router.get("/companies/:companyId", getCompanyById);
 
-// ── Authenticated ─────────────────────────────────────────────
+// ── Admin Test Structure Configuration ────────────────────────
+router.get("/admin/sections", auth, adminMiddleware, getAdminSections);
+router.post("/admin/config", auth, adminMiddleware, upsertAdminMockConfig);
+router.put("/admin/config/:mockConfigId", auth, adminMiddleware, updateAdminMockConfig);
 
-// Generate a new frozen mock paper for a company
-// POST /api/mock/generate
-// Body: { companyId }
-router.post("/generate", auth, generateMock);
-
-// Start / resume a mock (set timer, return questions)
-// GET /api/mock/:mockAttemptId/start
-router.get("/:mockAttemptId/start", auth, startMock);
-
-// Submit mock answers
-// POST /api/mock/:mockAttemptId/submit
-// Body: { answers: [{ questionId, selectedAnswer, timeTaken }] }
-router.post("/:mockAttemptId/submit", auth, submitMock);
-
-// Get full result with section-wise analytics
-// GET /api/mock/:mockAttemptId/result
-router.get("/:mockAttemptId/result", auth, getMockResult);
-
-// Get user's mock history (all submitted mocks)
-// GET /api/mock/history
+// ── Authenticated User Mock Flow ──────────────────────────────
 router.get("/history", auth, getMockHistory);
+router.post("/generate", auth, generateMock);
+router.get("/:mockAttemptId/start", auth, startMock);
+router.post("/:mockAttemptId/submit", auth, submitMock);
+router.get("/:mockAttemptId/result", auth, getMockResult);
 
 module.exports = router;
