@@ -15,31 +15,69 @@
   --color-muted: oklch(0.9 0.02 240);
   --color-border: oklch(0.9 0.02 240);
 
+  --color-card-title: oklch(0.62 0.19 256);
+  --color-module-label: #64748b;
+  --color-secondary-text: #475569;
+  --color-progress-track: #e2e8f0;
+
   /* --- UI Tokens --- */
   --radius-lg: 12px;
   --font-sans: "Inter", ui-sans-serif, system-ui;
   --font-heading: "Plus Jakarta Sans", sans-serif;
 }
 
-/* --- Dark Mode Overrides (Silent & Visible) --- */
+/* --- Dark Mode Overrides (Professional Dark-Blue Palette) --- */
 @variant dark (&:where(.dark, .dark *));
 
 .dark {
-  /* Deep, muted navy background */
-  --color-background: oklch(0.12 0.015 240);
-  /* Softer surface for cards */
-  --color-surface: oklch(0.16 0.02 240);
-  /* Muted white foreground */
-  --color-foreground: oklch(0.9 0.01 240);
+  /* Deep Navy Page Background */
+  --color-background: #080F1A;
+  /* Dark Navy Card Background */
+  --color-surface: #101B2A;
+  /* Crisp White Main Heading & Primary Text */
+  --color-foreground: #F8FAFC;
 
-  /* SILENT PRIMARY: Muted Indigo-Grey */
-  --color-primary: oklch(0.45 0.08 250);
-  /* Darker border for low-profile depth */
-  --color-border: oklch(0.22 0.02 240);
+  /* Professional Blue Resume Buttons & Primary Actions */
+  --color-primary: #2563EB;
+  /* Sky Blue Card Titles */
+  --color-card-title: #38BDF8;
+  /* Light Grey Module Labels */
+  --color-module-label: #94A3B8;
+  /* Soft Grey Secondary Text */
+  --color-secondary-text: #CBD5E1;
+  /* Slate Grey Progress Bars */
+  --color-progress-track: #334155;
+
+  --color-muted: #334155;
+  --color-border: #263548;
 }
 
 /* --- Global Base Styles --- */
 @layer base {
+  html,
+  body,
+  #root,
+  #root * {
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  input,
+  textarea,
+  select,
+  option,
+  [contenteditable="true"],
+  [contenteditable=""],
+  input *,
+  textarea * {
+    -webkit-user-select: text !important;
+    -moz-user-select: text !important;
+    user-select: text !important;
+    caret-color: auto !important;
+  }
+
   body {
     @apply bg-background text-foreground antialiased transition-colors duration-500;
     font-family: var(--font-sans);
@@ -52,6 +90,17 @@
   }
 }
 
+/* --- Content Protection Helpers --- */
+@layer components {
+  .no-copy,
+  .no-copy * {
+    -webkit-user-select: none !important;
+    -moz-user-select: none !important;
+    user-select: none !important;
+    -webkit-touch-callout: none !important;
+  }
+}
+
 /* --- High-End Components --- */
 @layer components {
   .btn-primary {
@@ -60,13 +109,25 @@
   }
 
   .dark .btn-primary {
-    /* DARK MODE: Muted, Low-Glow Primary */
+    /* DARK MODE: Clean Professional Blue (#2563EB), no neon glow */
     background-color: var(--color-primary) !important;
-    @apply text-white/90 shadow-none border border-white/5 hover:brightness-125;
+    color: var(--color-foreground) !important;
+    box-shadow: none !important;
+    @apply border border-white/10;
+  }
+
+  .dark .btn-primary:hover {
+    background-color: #1D4ED8 !important;
   }
 
   .glass-card {
-    @apply bg-surface/80 dark:bg-surface/60 backdrop-blur-xl border border-border/50 rounded-[2rem] shadow-xl transition-all duration-300;
+    @apply bg-surface/80 dark:bg-surface backdrop-blur-xl border border-border/50 rounded-[2rem] shadow-xl transition-all duration-300;
+  }
+
+  .dark .glass-card {
+    background-color: var(--color-surface);
+    border-color: var(--color-border);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
   }
 
   input {
