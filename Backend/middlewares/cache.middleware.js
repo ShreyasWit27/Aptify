@@ -49,7 +49,8 @@ const cacheMiddleware = (durationSeconds = 3600) => {
       return next();
     }
 
-    const key = `cache:${req.originalUrl || req.url}`;
+    const scope = req.user?.id ? `user:${req.user.id}:` : "public:";
+    const key = `cache:${scope}${req.originalUrl || req.url}`;
 
     try {
       const cachedData = await redisClient.get(key);
