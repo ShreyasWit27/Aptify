@@ -11,37 +11,37 @@ const SectionCard = ({ sectionName, topicCount, easy, medium, hard, progress, li
   const maxVal = Math.max(easy, medium, hard, 1);
 
   const difficultyStats = [
-    { val: easy, gradient: "from-green-400/80 to-green-500/60" },
-    { val: medium, gradient: "from-orange-400/80 to-orange-500/60" },
-    { val: hard, gradient: "from-red-400/80 to-red-500/60" },
+    { val: easy, barColor: "bg-card-title" },
+    { val: medium, barColor: "bg-primary" },
+    { val: hard, barColor: "bg-secondary-text" },
   ];
 
   return (
-    <Link to={link} className="block group">
+    <Link to={link} className="block group h-full">
       <motion.div
         whileHover={{ y: -6 }}
-        className="glass-card overflow-hidden flex flex-col transition-all border-border/40 hover:border-primary/40 shadow-xl shadow-black/5"
+        className="glass-card h-full overflow-hidden flex flex-col transition-colors border border-border hover:border-primary/50 shadow-none"
       >
 
         {/* Header */}
-        <div className="px-6 py-5 border-b border-border/10 flex justify-between items-center bg-foreground/[0.02]">
-          <h3 className="text-xl font-heading font-bold text-foreground tracking-tight group-hover:text-primary transition-colors">
+        <div className="px-6 py-5 border-b border-border flex justify-between items-center gap-3 bg-surface">
+          <h3 className="text-xl font-heading font-bold text-card-title tracking-tight group-hover:text-foreground transition-colors">
             {sectionName}
           </h3>
 
-          <span className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground/30">
+          <span className="text-[10px] font-black uppercase tracking-[0.2em] text-module-label shrink-0">
             {topicCount} Topics
           </span>
         </div>
 
         {/* Content */}
-        <div className="p-6 flex items-center justify-between">
+        <div className="p-6 flex-1 flex items-center justify-between">
 
           {/* Difficulty Bars */}
           <div className="flex-1 flex items-end justify-start gap-6 sm:gap-10 h-28 relative">
 
             {/* X Axis */}
-            <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-border/50 rounded-full" />
+            <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-progress-track rounded-full" />
 
             {difficultyStats.map((d, i) => {
 
@@ -51,7 +51,7 @@ const SectionCard = ({ sectionName, topicCount, easy, medium, hard, progress, li
                 <div key={i} className="flex flex-col items-center justify-end h-full">
 
                   {/* Value */}
-                  <span className="text-xs font-semibold text-foreground/70 mb-1">
+                  <span className="text-xs font-semibold text-secondary-text mb-1">
                     {d.val}
                   </span>
 
@@ -60,7 +60,7 @@ const SectionCard = ({ sectionName, topicCount, easy, medium, hard, progress, li
                     initial={{ height: 0 }}
                     animate={{ height: `${heightPercent}%` }}
                     transition={{ duration: 0.9, ease: "easeOut" }}
-                    className={`w-10 sm:w-14 rounded-t-xl bg-gradient-to-t ${d.gradient} shadow-sm`}
+                    className={`w-10 sm:w-14 rounded-t-xl ${d.barColor}`}
                   />
 
                 </div>
@@ -78,7 +78,7 @@ const SectionCard = ({ sectionName, topicCount, easy, medium, hard, progress, li
                 cx="50"
                 cy="50"
                 r={radius}
-                className="stroke-foreground/5 fill-none"
+                className="stroke-progress-track fill-none"
                 strokeWidth="8"
               />
 
@@ -86,7 +86,7 @@ const SectionCard = ({ sectionName, topicCount, easy, medium, hard, progress, li
                 cx="50"
                 cy="50"
                 r={radius}
-                className="stroke-primary fill-none"
+                className="stroke-card-title fill-none"
                 strokeWidth="8"
                 strokeDasharray={circumference}
                 initial={{ strokeDashoffset: circumference }}
@@ -101,7 +101,7 @@ const SectionCard = ({ sectionName, topicCount, easy, medium, hard, progress, li
               <span className="text-2xl font-heading font-black tracking-tighter text-foreground">
                 {progress}%
               </span>
-              <span className="text-[7px] font-black uppercase tracking-[0.2em] text-foreground/30">
+              <span className="text-[7px] font-black uppercase tracking-[0.2em] text-module-label">
                 Mastery
               </span>
             </div>
@@ -110,14 +110,14 @@ const SectionCard = ({ sectionName, topicCount, easy, medium, hard, progress, li
 
           {/* Mastery Pill — mobile only (replaces donut) */}
           <div className="sm:hidden flex-shrink-0 ml-3 flex flex-col items-center gap-1">
-            <span className="text-xl font-heading font-black tracking-tighter text-primary">{progress}%</span>
-            <span className="text-[7px] font-black uppercase tracking-[0.2em] text-foreground/30">Mastery</span>
-            <div className="w-10 h-1 rounded-full bg-border/40 overflow-hidden mt-0.5">
+            <span className="text-xl font-heading font-black tracking-tighter text-foreground">{progress}%</span>
+            <span className="text-[7px] font-black uppercase tracking-[0.2em] text-module-label">Mastery</span>
+            <div className="w-10 h-1 rounded-full bg-progress-track overflow-hidden mt-0.5">
               <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: `${progress}%` }}
                 transition={{ duration: 1.2, ease: "easeOut" }}
-                className="h-full bg-primary rounded-full"
+                className="h-full bg-card-title rounded-full"
               />
             </div>
           </div>

@@ -53,12 +53,18 @@ const Navbar = () => {
     document.body.style.overflow = mobileOpen ? "hidden" : "";
   }, [mobileOpen]);
 
-  const isActive = (path) => location.pathname === path;
+  const isActive = (path) => {
+    if (location.pathname === path) return true;
+    if (path === "/mock/home") return location.pathname.startsWith("/mock/");
+    if (path !== "/dashboard") return location.pathname.startsWith(`${path}/`);
+    return false;
+  };
 
   // ── Authenticated nav links ──
   const authLinks = [
     { to: "/dashboard", label: "Dashboard" },
     { to: "/practice", label: "Practice" },
+    { to: "/syllabus", label: "Syllabus" },
     { to: "/mock/home", label: "Mock Tests" },
   ];
 
@@ -132,12 +138,12 @@ const Navbar = () => {
                       onClick={() => setMobileOpen(false)}
                       className={`flex items-center gap-3 px-4 py-3.5 rounded-2xl font-semibold text-base transition-all
                         ${isActive(to)
-                          ? "bg-primary/10 text-primary"
-                          : "text-foreground/70 hover:bg-muted hover:text-foreground"
+                          ? "bg-primary/15 text-card-title"
+                          : "text-secondary-text hover:bg-muted hover:text-foreground"
                         }`}
                     >
                       {isActive(to) && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-card-title flex-shrink-0" />
                       )}
                       {label}
                     </Link>
@@ -147,8 +153,8 @@ const Navbar = () => {
                     onClick={() => setMobileOpen(false)}
                     className={`flex items-center gap-3 px-4 py-3.5 rounded-2xl font-semibold text-base transition-all
                       ${isActive("/profile")
-                        ? "bg-primary/10 text-primary"
-                        : "text-foreground/70 hover:bg-muted hover:text-foreground"
+                        ? "bg-primary/15 text-card-title"
+                        : "text-secondary-text hover:bg-muted hover:text-foreground"
                       }`}
                   >
                     My Profile
@@ -210,7 +216,7 @@ const Navbar = () => {
 
   return (
     <>
-      <nav className="sticky top-0 z-[100] w-full border-b border-border/30 bg-background/70 backdrop-blur-2xl">
+      <nav className="sticky top-0 z-[100] w-full border-b border-border bg-background/90 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
 
           {/* ── LEFT: hamburger + logo ── */}
@@ -218,11 +224,11 @@ const Navbar = () => {
             {/* Hamburger — mobile only */}
             <button
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden flex flex-col justify-center items-center w-9 h-9 rounded-xl border border-border/60 bg-surface/60 gap-1.5 hover:bg-muted transition"
+              className="lg:hidden flex flex-col justify-center items-center w-9 h-9 rounded-xl border border-border bg-surface gap-1.5 hover:bg-muted transition"
               aria-label="Open menu"
             >
               <span className="w-4 h-[1.5px] bg-foreground rounded-full" />
-              <span className="w-3 h-[1.5px] bg-foreground/60 rounded-full" />
+              <span className="w-3 h-[1.5px] bg-secondary-text rounded-full" />
               <span className="w-4 h-[1.5px] bg-foreground rounded-full" />
             </button>
 
@@ -231,17 +237,17 @@ const Navbar = () => {
               to={isAuthenticated ? "/dashboard" : "/"}
               className="flex items-center gap-2 group"
             >
-              <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition">
+              <div className="w-7 h-7 rounded-lg bg-primary/15 flex items-center justify-center group-hover:bg-primary/25 transition text-card-title">
                 <span className="text-sm leading-none">⚡</span>
               </div>
-              <span className="text-[15px] font-heading font-bold tracking-tight">
+              <span className="text-[15px] font-heading font-bold tracking-tight text-foreground">
                 Aptify
               </span>
             </Link>
           </div>
 
           {/* ── CENTER: desktop nav pills ── */}
-          <div className="hidden lg:flex items-center bg-muted/50 border border-border/50 rounded-2xl px-2 py-1.5 gap-0.5">
+          <div className="hidden lg:flex items-center bg-surface border border-border rounded-2xl px-2 py-1.5 gap-0.5">
             {isAuthenticated ? (
               authLinks.map(({ to, label }) => (
                 <Link
@@ -249,8 +255,8 @@ const Navbar = () => {
                   to={to}
                   className={`relative px-4 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-widest transition-all duration-200
                     ${isActive(to)
-                      ? "bg-background text-foreground shadow-sm border border-border/40"
-                      : "text-foreground/50 hover:text-foreground hover:bg-background/60"
+                      ? "bg-primary text-primary-foreground border border-primary"
+                      : "text-module-label hover:text-foreground hover:bg-background/60"
                     }`}
                 >
                   {label}
@@ -261,7 +267,7 @@ const Navbar = () => {
                 <a
                   key={href}
                   href={href}
-                  className="px-4 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-widest text-foreground/50 hover:text-foreground hover:bg-background/60 transition-all duration-200"
+                  className="px-4 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-widest text-module-label hover:text-foreground hover:bg-background/60 transition-all duration-200"
                 >
                   {label}
                 </a>
@@ -274,7 +280,7 @@ const Navbar = () => {
             {/* Theme toggle — desktop */}
             <button
               onClick={toggleTheme}
-              className="hidden lg:flex items-center justify-center w-8 h-8 rounded-xl border border-border/60 bg-surface/60 hover:bg-muted text-sm transition"
+              className="hidden lg:flex items-center justify-center w-8 h-8 rounded-xl border border-border bg-surface hover:bg-muted text-sm transition"
               aria-label="Toggle theme"
             >
               {theme === "dark" ? "☀️" : "🌙"}

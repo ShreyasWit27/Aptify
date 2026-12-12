@@ -4,16 +4,16 @@ import { motion } from 'framer-motion';
 const UniversalTopicCard = ({ topic }) => {
   const statusConfig = {
     "Mastered": {
-      className: "bg-secondary/10 text-secondary border-secondary/20",
-      dot: "bg-secondary"
+      className: "bg-primary/15 text-card-title border-primary/30",
+      dot: "bg-card-title"
     },
     "In Progress": {
-      className: "bg-primary/10 text-primary border-primary/20",
-      dot: "bg-primary"
+      className: "bg-primary/15 text-card-title border-primary/30",
+      dot: "bg-card-title"
     },
     "Not Started": {
-      className: "bg-foreground/5 text-foreground/40 border-border",
-      dot: "bg-foreground/20"
+      className: "bg-progress-track/60 text-module-label border-border",
+      dot: "bg-module-label"
     }
   };
 
@@ -22,21 +22,21 @@ const UniversalTopicCard = ({ topic }) => {
   const cfg = statusConfig[status] || statusConfig["Not Started"];
 
   const bars = [
-    { label: "Easy", val: safeTopic.easy ?? 0, color: "bg-emerald-400" },
+    { label: "Easy", val: safeTopic.easy ?? 0, color: "bg-card-title" },
     { label: "Med",  val: safeTopic.med  ?? 0, color: "bg-primary" },
-    { label: "Hard", val: safeTopic.hard ?? 0, color: "bg-rose-400" },
+    { label: "Hard", val: safeTopic.hard ?? 0, color: "bg-secondary-text" },
   ];
 
   const overall = safeTopic.overall ?? 0;
 
   return (
     <motion.div
-      whileHover={{ y: -4, boxShadow: "0 16px 40px -12px rgba(0,0,0,0.12)" }}
+      whileHover={{ y: -4 }}
       transition={{ type: "spring", stiffness: 300, damping: 22 }}
-      className="glass-card flex flex-col border border-border/50 hover:border-primary/30 transition-colors duration-300 overflow-hidden rounded-2xl"
+      className="glass-card flex flex-col border border-border hover:border-primary/50 transition-colors duration-300 overflow-hidden rounded-2xl shadow-none"
     >
       {/* Top accent bar tied to overall progress */}
-      <div className="h-[3px] w-full bg-foreground/5">
+      <div className="h-[3px] w-full bg-progress-track">
         <motion.div
           initial={{ width: 0 }}
           whileInView={{ width: `${overall}%` }}
@@ -49,7 +49,7 @@ const UniversalTopicCard = ({ topic }) => {
       <div className="p-5 flex flex-col flex-1 gap-5">
         {/* Header */}
         <div className="flex justify-between items-start gap-3">
-          <h4 className="font-heading font-bold text-foreground text-[15px] leading-snug tracking-tight flex-1 min-w-0 line-clamp-2">
+          <h4 className="font-heading font-bold text-card-title text-[15px] leading-snug tracking-tight flex-1 min-w-0 line-clamp-2">
             {safeTopic.title || "Topic"}
           </h4>
           <span className={`shrink-0 flex items-center gap-1 text-[9px] font-black px-2.5 py-1 rounded-full border uppercase tracking-wider ${cfg.className}`}>
@@ -63,10 +63,10 @@ const UniversalTopicCard = ({ topic }) => {
           {bars.map((item) => (
             <div key={item.label} className="space-y-1.5">
               <div className="flex justify-between items-center">
-                <span className="text-[10px] font-black uppercase tracking-widest text-foreground/30">{item.label}</span>
-                <span className="text-[10px] font-bold text-foreground/40 tabular-nums">{item.val}%</span>
+                <span className="text-[10px] font-black uppercase tracking-widest text-module-label">{item.label}</span>
+                <span className="text-[10px] font-bold text-secondary-text tabular-nums">{item.val}%</span>
               </div>
-              <div className="h-[5px] bg-foreground/5 rounded-full overflow-hidden">
+              <div className="h-[5px] bg-progress-track rounded-full overflow-hidden">
                 <motion.div
                   initial={{ width: 0 }}
                   whileInView={{ width: `${item.val}%` }}
@@ -80,12 +80,12 @@ const UniversalTopicCard = ({ topic }) => {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between pt-4 border-t border-border/40">
+        <div className="flex items-center justify-between pt-4 border-t border-border">
           <div className="flex flex-col gap-0.5">
-            <span className="text-[9px] font-black uppercase tracking-widest text-foreground/25">Attempts</span>
-            <span className="text-sm font-bold text-foreground/60 tabular-nums">{safeTopic.attempts ?? 0}</span>
+            <span className="text-[9px] font-black uppercase tracking-widest text-module-label">Attempts</span>
+            <span className="text-sm font-bold text-secondary-text tabular-nums">{safeTopic.attempts ?? 0}</span>
           </div>
-          <button className="flex items-center gap-1.5 text-[11px] font-bold text-primary group">
+          <button className="btn-primary !px-3.5 !py-1.5 !rounded-xl !text-[11px] font-bold flex items-center gap-1.5 group">
             Continue
             <motion.span
               initial={{ x: 0 }}
