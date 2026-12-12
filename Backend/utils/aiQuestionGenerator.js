@@ -8,27 +8,27 @@ require("dotenv").config();
 const PROVIDER_CHAIN = [
   {
     provider:  "groq",
-    model:     "llama-3.3-70b-versatile",
+    model:     "qwen/qwen3.8-27b",
     baseURL:   "https://api.groq.com/openai/v1",
     apiKeyEnv: "GROQ_API_KEY",
     tier:      "high",
-    timeout:   20000,
+    timeout:   30000,
   },
   {
     provider:  "groq",
-    model:     "llama-3.1-8b-instant",
+    model:     "openai/gpt-oss-120b",
     baseURL:   "https://api.groq.com/openai/v1",
     apiKeyEnv: "GROQ_API_KEY",
-    tier:      "low",
-    timeout:   20000,
+    tier:      "high",
+    timeout:   35000,
   },
   {
     provider:  "groq",
-    model:     "gemma2-9b-it",
+    model:     "openai/gpt-oss-20b",
     baseURL:   "https://api.groq.com/openai/v1",
     apiKeyEnv: "GROQ_API_KEY",
     tier:      "low",
-    timeout:   20000,
+    timeout:   25000,
   },
   {
     provider:  "anthropic",
@@ -68,9 +68,9 @@ const FORBIDDEN_PHRASES = [
 ];
 
 // ============================================
-// IN-MEMORY LOCK — UNCHANGED
+// IN-MEMORY LOCK — deduplicate concurrent runs
 // ============================================
-const generatingLocks = new Set();
+const generatingLocks = new Map();
 
 // ============================================
 // SUBTOPIC MAP
@@ -617,96 +617,99 @@ async function generateAndSaveQuestions(topicId, topicName, difficulty) {
   const lockKey = `${topicId}_${difficulty}`;
 
   if (generatingLocks.has(lockKey)) {
-    console.log(`[AI Gen] Lock active for "${topicName}" [${difficulty}] — skipped`);
-    return { success: false, count: 0, reason: "locked" };
+    console.log(`[AI Gen] Awaiting active generation for "${topicName}" [${difficulty}]`);
+    return generatingLocks.get(lockKey);
   }
 
-  generatingLocks.add(lockKey);
+  const runPromise = (async () => {
+    try {
+      console.log(`[AI Gen] Starting: "${topicName}" [${difficulty}]`);
 
-  try {
-    console.log(`[AI Gen] Starting: "${topicName}" [${difficulty}]`);
+      const existingDocs = await Question.find({
+        topicId: new mongoose.Types.ObjectId(topicId),
+        difficulty,
+      }).select("text").lean();
 
-    const existingDocs = await Question.find({
-      topicId: new mongoose.Types.ObjectId(topicId),
-      difficulty,
-    }).select("text").lean();
+      const existingSet = new Set(existingDocs.map((q) => q.text.toLowerCase().trim()));
 
-    const existingSet = new Set(existingDocs.map((q) => q.text.toLowerCase().trim()));
+      const allValid = [];
+      let successConfig = null;
 
-    const allValid = [];
-    let successConfig = null;
+      for (let batch = 0; batch < 4 && allValid.length < TARGET_COUNT; batch++) {
 
-    for (let batch = 0; batch < 4 && allValid.length < TARGET_COUNT; batch++) {
+        let rawText    = null;
+        let usedConfig = null;
 
-      let rawText    = null;
-      let usedConfig = null;
-
-      if (batch === 0 || successConfig === null) {
-        const result = await tryProviderChain(topicName, difficulty);
-        rawText      = result.rawText;
-        usedConfig   = result.config;
-        if (rawText) successConfig = usedConfig;
-      } else {
-        const batchSize = successConfig.tier === "high" ? BATCH_SIZE : SMALL_BATCH_SIZE;
-        const prompt    = successConfig.tier === "high"
-          ? buildPromptFull(topicName, difficulty, batchSize)
-          : buildPromptSimple(topicName, difficulty, batchSize);
-
-        console.log(`[AI Gen] Batch ${batch + 1} — reusing ${successConfig.provider}/${successConfig.model}`);
-        try {
-          rawText    = await callWithTimeout(
-            () => callProvider(successConfig, process.env[successConfig.apiKeyEnv], prompt),
-            successConfig.timeout,
-            successConfig.model
-          );
-          usedConfig = successConfig;
-        } catch (err) {
-          console.warn(`[AI Gen] Batch ${batch + 1} reuse failed — ${err.message} — retrying chain`);
-          successConfig = null;
-          const retry   = await tryProviderChain(topicName, difficulty);
-          rawText       = retry.rawText;
-          usedConfig    = retry.config;
+        if (batch === 0 || successConfig === null) {
+          const result = await tryProviderChain(topicName, difficulty);
+          rawText      = result.rawText;
+          usedConfig   = result.config;
           if (rawText) successConfig = usedConfig;
+        } else {
+          const batchSize = successConfig.tier === "high" ? BATCH_SIZE : SMALL_BATCH_SIZE;
+          const prompt    = successConfig.tier === "high"
+            ? buildPromptFull(topicName, difficulty, batchSize)
+            : buildPromptSimple(topicName, difficulty, batchSize);
+
+          console.log(`[AI Gen] Batch ${batch + 1} — reusing ${successConfig.provider}/${successConfig.model}`);
+          try {
+            rawText    = await callWithTimeout(
+              () => callProvider(successConfig, process.env[successConfig.apiKeyEnv], prompt),
+              successConfig.timeout,
+              successConfig.model
+            );
+            usedConfig = successConfig;
+          } catch (err) {
+            console.warn(`[AI Gen] Batch ${batch + 1} reuse failed — ${err.message} — retrying chain`);
+            successConfig = null;
+            const retry   = await tryProviderChain(topicName, difficulty);
+            rawText       = retry.rawText;
+            usedConfig    = retry.config;
+            if (rawText) successConfig = usedConfig;
+          }
         }
+
+        if (!rawText || !usedConfig) {
+          console.warn(`[AI Gen] Batch ${batch + 1} — no response`);
+          if (batch === 0) break;
+          continue;
+        }
+
+        const batchValid = parseAndVerify(rawText, topicId, difficulty, existingSet, usedConfig.tier);
+        console.log(`[AI Gen] Batch ${batch + 1} (${usedConfig.tier}) — ${batchValid.length} valid`);
+
+        batchValid.forEach((q) => existingSet.add(q.text.toLowerCase().trim()));
+        allValid.push(...batchValid);
+
+        if (allValid.length >= TARGET_COUNT) break;
+        if (successConfig && successConfig.tier === "high" && batch >= 1) break;
       }
 
-      if (!rawText || !usedConfig) {
-        console.warn(`[AI Gen] Batch ${batch + 1} — no response`);
-        if (batch === 0) break;
-        continue;
+      if (allValid.length === 0) {
+        console.error(`[AI Gen] Zero valid questions for "${topicName}" [${difficulty}]`);
+        return { success: false, count: 0, reason: "validation_failed" };
       }
 
-      const batchValid = parseAndVerify(rawText, topicId, difficulty, existingSet, usedConfig.tier);
-      console.log(`[AI Gen] Batch ${batch + 1} (${usedConfig.tier}) — ${batchValid.length} valid`);
+      const toInsert = allValid.slice(0, TARGET_COUNT).map((q) => ({
+        topicId:       new mongoose.Types.ObjectId(topicId),
+        difficulty:    q.difficulty,
+        text:          q.text,
+        options:       q.options,
+        correctAnswer: q.correctAnswer,
+      }));
 
-      batchValid.forEach((q) => existingSet.add(q.text.toLowerCase().trim()));
-      allValid.push(...batchValid);
+      await Question.insertMany(toInsert, { ordered: false });
 
-      if (allValid.length >= TARGET_COUNT) break;
-      if (successConfig && successConfig.tier === "high" && batch >= 1) break;
+      console.log(`[AI Gen] ✅ Inserted ${toInsert.length} verified questions for "${topicName}" [${difficulty}]`);
+      return { success: true, count: toInsert.length };
+
+    } finally {
+      generatingLocks.delete(lockKey);
     }
+  })();
 
-    if (allValid.length === 0) {
-      console.error(`[AI Gen] Zero valid questions for "${topicName}" [${difficulty}]`);
-      return { success: false, count: 0, reason: "validation_failed" };
-    }
-
-    const toInsert = allValid.slice(0, TARGET_COUNT).map((q) => ({
-      topicId:       new mongoose.Types.ObjectId(topicId),
-      difficulty:    q.difficulty,
-      text:          q.text,
-      options:       q.options,
-      correctAnswer: q.correctAnswer,
-    }));
-
-    await Question.insertMany(toInsert, { ordered: false });
-
-    console.log(`[AI Gen] ✅ Inserted ${toInsert.length} verified questions for "${topicName}" [${difficulty}]`);
-    return { success: true, count: toInsert.length };
-
-  } finally {
-    generatingLocks.delete(lockKey);
-  }
+  generatingLocks.set(lockKey, runPromise);
+  return runPromise;
 }
 
 // ============================================
@@ -917,7 +920,7 @@ async function callOpenAICompatible(config, apiKey, prompt) {
     body: JSON.stringify({
       model:       config.model,
       messages:    [{ role: "user", content: prompt }],
-      max_tokens:  5000,
+      max_tokens:  8000,
       temperature: MATH_TEMP,
     }),
   });

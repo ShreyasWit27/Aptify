@@ -24,15 +24,16 @@ const Question = require("../models/question.model");
  */
 async function buildMockPaper(sections) {
   const frozenQuestions = [];
+  const usedQuestionIds = new Set();
 
   for (const section of sections) {
-    const { sectionId, difficultyMix } = section;
+    const { sectionId, questionCount, difficultyMix } = section;
+    const sectionObjId = new mongoose.Types.ObjectId(sectionId);
+    let sectionPickedCount = 0;
 
-    for (const [difficulty, count] of Object.entries(difficultyMix)) {
+    for (const [difficulty, count] of Object.entries(difficultyMix || {})) {
       if (!count || count === 0) continue;
 
-      // ── STEP 1: Find all distinct topics in this section that have
-      //            at least 1 question of this difficulty ──────────────
       const topicPool = await Question.aggregate([
         {
           $lookup: {
@@ -45,55 +46,39 @@ async function buildMockPaper(sections) {
         { $unwind: "$topic" },
         {
           $match: {
-            "topic.sectionId": new mongoose.Types.ObjectId(sectionId),
+            "topic.sectionId": sectionObjId,
             difficulty,
           },
         },
-        // Count available questions per topic
         {
           $group: {
             _id: "$topic._id",
             available: { $sum: 1 },
           },
         },
-        // Sort descending so topics with more questions get first pick on remainder
         { $sort: { available: -1 } },
       ]);
 
       if (topicPool.length === 0) {
-        console.warn(
-          `[MockPaper] Section ${sectionId} [${difficulty}]: no topics found — skipping`
-        );
         continue;
       }
 
-      // ── STEP 2: Compute per-topic allocation ──────────────────────
-      // Base = floor(count / numTopics), remainder distributed one-by-one
-      const numTopics  = topicPool.length;
+      const numTopics = topicPool.length;
       const basePerTopic = Math.floor(count / numTopics);
-      let   remainder    = count % numTopics;
+      let remainder = count % numTopics;
 
-      // Initial allocation — capped by what each topic actually has
       const allocations = topicPool.map((t) => {
         const desired = basePerTopic + (remainder > 0 ? 1 : 0);
         if (remainder > 0) remainder--;
         return {
-          topicId:   t._id,
+          topicId: t._id,
           available: t.available,
           allocated: Math.min(desired, t.available),
         };
       });
 
-      // ── STEP 3: Redistribute shortfall ───────────────────────────
-      // If any topic couldn't fill its allocation, add the shortfall back
-      // to a pool and give it to topics that still have spare questions.
-      let shortfall = allocations.reduce(
-        (acc, a) => acc + (Math.min(basePerTopic + 1, a.available) - a.allocated),
-        0
-      );
-      // More precise: total desired vs total allocated
       const totalAllocated = allocations.reduce((s, a) => s + a.allocated, 0);
-      shortfall = count - totalAllocated;
+      let shortfall = count - totalAllocated;
 
       if (shortfall > 0) {
         for (const a of allocations) {
@@ -102,19 +87,11 @@ async function buildMockPaper(sections) {
           if (spare > 0) {
             const extra = Math.min(spare, shortfall);
             a.allocated += extra;
-            shortfall   -= extra;
+            shortfall -= extra;
           }
         }
       }
 
-      if (shortfall > 0) {
-        console.warn(
-          `[MockPaper] Section ${sectionId} [${difficulty}]: requested ${count}, ` +
-          `DB only has ${count - shortfall} — paper will be short`
-        );
-      }
-
-      // ── STEP 4: Sample per topic ──────────────────────────────────
       for (const a of allocations) {
         if (a.allocated === 0) continue;
 
@@ -130,8 +107,8 @@ async function buildMockPaper(sections) {
           { $unwind: "$topic" },
           {
             $match: {
-              "topic.sectionId": new mongoose.Types.ObjectId(sectionId),
-              "topic._id":       new mongoose.Types.ObjectId(a.topicId),
+              "topic.sectionId": sectionObjId,
+              "topic._id": new mongoose.Types.ObjectId(a.topicId),
               difficulty,
             },
           },
@@ -140,17 +117,53 @@ async function buildMockPaper(sections) {
         ]);
 
         for (const q of picked) {
+          const idStr = q._id.toString();
+          if (usedQuestionIds.has(idStr)) continue;
+          usedQuestionIds.add(idStr);
+          sectionPickedCount++;
           frozenQuestions.push({
             questionId: q._id,
-            sectionId:  new mongoose.Types.ObjectId(sectionId),
+            sectionId: sectionObjId,
           });
         }
+      }
+    }
 
-        if (picked.length < a.allocated) {
-          console.warn(
-            `[MockPaper] Topic ${a.topicId} [${difficulty}]: allocated ${a.allocated}, sampled ${picked.length}`
-          );
-        }
+    // Fallback: if exact difficulty counts left a shortfall in this section, top up from remaining questions in the section
+    const targetCount = questionCount || 0;
+    if (sectionPickedCount < targetCount) {
+      const needed = targetCount - sectionPickedCount;
+      const excludeIds = Array.from(usedQuestionIds).map(
+        (id) => new mongoose.Types.ObjectId(id)
+      );
+      const fallback = await Question.aggregate([
+        {
+          $lookup: {
+            from: "topics",
+            localField: "topicId",
+            foreignField: "_id",
+            as: "topic",
+          },
+        },
+        { $unwind: "$topic" },
+        {
+          $match: {
+            "topic.sectionId": sectionObjId,
+            _id: { $nin: excludeIds },
+          },
+        },
+        { $sample: { size: needed } },
+        { $project: { _id: 1 } },
+      ]);
+
+      for (const q of fallback) {
+        const idStr = q._id.toString();
+        if (usedQuestionIds.has(idStr)) continue;
+        usedQuestionIds.add(idStr);
+        frozenQuestions.push({
+          questionId: q._id,
+          sectionId: sectionObjId,
+        });
       }
     }
   }

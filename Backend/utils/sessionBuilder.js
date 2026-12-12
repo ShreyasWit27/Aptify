@@ -61,31 +61,47 @@ async function buildSession(userId, topicId, level) {
     _id: { $nin: attemptedIds },
   });
 
+  const totalQuestionsInDB = await Question.countDocuments({
+    topicId: objectTopicId,
+    difficulty,
+  });
+
   if (unseenCount < UNSEEN_THRESHOLD) {
-    // Fire-and-forget — does NOT block session delivery
-    // Topic name fetched inside generator for clean separation
     const Topic = require("../models/topic.model");
-    Topic.findById(topicId)
-      .select("name")
-      .lean()
-      .then((topic) => {
-        if (topic) {
-          generateAndSaveQuestions(topicId, topic.name, difficulty).catch(
-            (err) =>
-              console.error("[SessionBuilder] Background AI gen error:", err.message)
-          );
+    if (totalQuestionsInDB < sessionSize) {
+      // Cold-start or under-filled topic: await AI batch so the session has 10 questions immediately
+      const topic = await Topic.findById(topicId).select("name").lean();
+      if (topic) {
+        try {
+          await generateAndSaveQuestions(topicId, topic.name, difficulty);
+        } catch (err) {
+          console.error("[SessionBuilder] Initial AI gen error:", err.message);
         }
-      })
-      .catch((err) =>
-        console.error("[SessionBuilder] Topic fetch error:", err.message)
-      );
+      }
+    } else {
+      // Fire-and-forget — does NOT block session delivery
+      Topic.findById(topicId)
+        .select("name")
+        .lean()
+        .then((topic) => {
+          if (topic) {
+            generateAndSaveQuestions(topicId, topic.name, difficulty).catch(
+              (err) =>
+                console.error("[SessionBuilder] Background AI gen error:", err.message)
+            );
+          }
+        })
+        .catch((err) =>
+          console.error("[SessionBuilder] Topic fetch error:", err.message)
+        );
+    }
   }
   // ============================================
   // END AI BLOCK
   // Everything below is 100% original — UNCHANGED
   // ============================================
 
-  const totalQuestionsInDB = await Question.countDocuments({
+  const updatedTotalQuestionsInDB = await Question.countDocuments({
     topicId: objectTopicId,
     difficulty,
   });
@@ -94,7 +110,7 @@ async function buildSession(userId, topicId, level) {
     attemptedIds.map((id) => id.toString())
   ).size;
 
-  const levelExhausted = uniqueAttemptedCount >= totalQuestionsInDB;
+  const levelExhausted = uniqueAttemptedCount >= updatedTotalQuestionsInDB;
 
   let questions = [];
 
