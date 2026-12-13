@@ -32,7 +32,15 @@ app.get('/api/isThere', (req, res) => {
 });
 
 app.use(express.json());
-app.use(cors());
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://aptifyy-cyj7tcep9-aptifyy.vercel.app"
+];
+
+app.use(cors({
+  origin: allowedOrigins,
+  credentials: true
+}));
 app.use("/api", apiLimiter);
 
 app.use("/api/analytics", profileRoutes);
