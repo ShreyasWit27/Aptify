@@ -27,15 +27,34 @@ app.get('/api/isThere', (req, res) => {
   res.status(200).json({ status: 'ok' });
 });
 
+app.set("trust proxy", 1);
+
 app.use(express.json());
 const allowedOrigins = [
   "http://localhost:5173",
+  "http://localhost:5174",
+  "http://127.0.0.1:5173",
   "https://aptifyy.vercel.app",
-  "https://aptifyy-cyj7tcep9-aptifyy.vercel.app"
+  "https://aptifyy-cyj7tcep9-aptifyy.vercel.app",
+  ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : []),
+  ...(process.env.CORS_ORIGINS
+    ? process.env.CORS_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean)
+    : []),
 ];
 
+const isAllowedOrigin = (origin) => {
+  if (!origin) return true;
+  if (allowedOrigins.includes(origin)) return true;
+  return /^https:\/\/aptifyy(-[a-z0-9]+)*\.vercel\.app$/.test(origin);
+};
+
 app.use(cors({
-  origin: allowedOrigins,
+  origin(origin, callback) {
+    if (isAllowedOrigin(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error("CORS origin not allowed"));
+  },
   credentials: true
 }));
 app.use("/api", apiLimiter);

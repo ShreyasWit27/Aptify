@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import useAuth from "../utils/useAuth";
 import { useTheme } from "../utils/ThemeContext";
 import { getProfileOverview } from "../api/analytics";
+import { logoutUser } from "../api/auth.api";
 import { User, LogOut } from "lucide-react";
 
 const Navbar = () => {
@@ -21,10 +22,16 @@ const Navbar = () => {
   // Consistent Avatar Logic: Use user name or email as seed
   const avatarUrl = `https://api.dicebear.com/7.x/identicon/svg?seed=${user?.name || user?.email || 'default'}`;
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
+  const handleLogout = async () => {
+    setProfileOpen(false);
+    setMobileOpen(false);
+    try {
+      await logoutUser();
+    } catch {
+      // Proceed with local session termination even if backend logout call fails
+    }
     logout();
-    navigate("/login");
+    navigate("/login", { replace: true });
   };
 
   useEffect(() => {

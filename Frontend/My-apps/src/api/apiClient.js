@@ -34,14 +34,22 @@ export const apiRequest = async (
   }
 
   if (!response.ok) {
-    if (response.status === 401 && data?.message !== "Invalid credentials") {
+    const pathname = typeof window !== "undefined" ? window.location.pathname : "";
+    const isAuthPage = pathname === "/login" || pathname === "/signup" || pathname === "/";
+    const hadToken = typeof window !== "undefined" && Boolean(localStorage.getItem("token"));
+
+    if (response.status === 401 && !isAuthPage && hadToken) {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
-      if (typeof window !== "undefined" && window.location.pathname !== "/login" && window.location.pathname !== "/") {
-        window.location.href = "/login";
-      }
+      window.location.href = "/login";
     }
-    throw new Error(data?.error || data?.message || "Request failed");
+
+    const validationMsg =
+      Array.isArray(data?.errors) && data.errors.length > 0
+        ? data.errors.map((e) => e.msg).filter(Boolean).join(", ")
+        : "";
+
+    throw new Error(data?.error || data?.message || validationMsg || `Request failed (${response.status})`);
   }
 
   return data;

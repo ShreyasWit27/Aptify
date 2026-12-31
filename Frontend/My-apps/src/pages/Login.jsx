@@ -10,22 +10,32 @@ import ExamCard from "../assets/ExamCard.png";
 function Login() {
 const [alertMsg, setAlertMsg] = useState("");
 const [formData, setFormData] = useState({ email: "", password: "" });
+const [isSubmitting, setIsSubmitting] = useState(false);
 const navigate = useNavigate();
 const { login } = useAuth();
 
 const onSubmitHandler = async (e) => {
 e.preventDefault();
+if (isSubmitting) return;
 setAlertMsg("");
+const cleanEmail = formData.email.trim();
+if (!cleanEmail || !formData.password) {
+setAlertMsg("Please enter both email and password.");
+return;
+}
+setIsSubmitting(true);
 try {
 const data = await loginUser({
-email: formData.email.trim(),
+email: cleanEmail,
 password: formData.password,
 });
 if (!data?.user || !data?.token) throw new Error(data.message || "Invalid Credentials");
 login(data.user, data.token);
-navigate("/dashboard");
+navigate("/dashboard", { replace: true });
 } catch (err) {
 setAlertMsg(err.message || "Login failed");
+} finally {
+setIsSubmitting(false);
 }
 };
 
@@ -105,7 +115,7 @@ return ( <div className="min-h-screen w-full flex items-center justify-center bg
             name="email"
             value={formData.email}
             onChange={onChangeHandler}
-            placeholder="viraj@quant.com"
+            placeholder="shreyash@quant.com"
             className="w-full bg-background/50 dark:bg-background/20 border border-border/60 rounded-xl px-4 py-[11px] focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all placeholder:text-foreground/20 text-sm"
             required
           />
@@ -129,12 +139,13 @@ return ( <div className="min-h-screen w-full flex items-center justify-center bg
         </div>
 
         <motion.button 
-          whileHover={{ scale: 1.015 }}
-          whileTap={{ scale: 0.985 }}
+          whileHover={{ scale: isSubmitting ? 1 : 1.015 }}
+          whileTap={{ scale: isSubmitting ? 1 : 0.985 }}
           type="submit" 
-          className="btn-primary py-[11px] text-sm font-bold shadow-lg shadow-primary/20 mt-2"
+          disabled={isSubmitting}
+          className="btn-primary py-[11px] text-sm font-bold shadow-lg shadow-primary/20 mt-2 disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          Sign in to Account
+          {isSubmitting ? "Signing in..." : "Sign in to Account"}
         </motion.button>
 
         <div className="flex items-center gap-3 my-1">

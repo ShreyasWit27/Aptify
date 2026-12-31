@@ -10,7 +10,7 @@ const ProfileDashboard = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth(); // Import useAuth at the top
-  const avatarUrl = `https://api.dicebear.com/7.x/identicon/svg?seed=${user?.name}`;
+  const avatarUrl = `https://api.dicebear.com/7.x/identicon/svg?seed=${user?.name || user?.email || "default"}`;
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -27,6 +27,18 @@ const ProfileDashboard = () => {
   }, []);
 
   if (loading) return <Loader/>;
+
+  if (!data) {
+    return (
+      <div className="min-h-screen bg-background transition-colors duration-500 pb-12">
+        <Navbar />
+        <main className="max-w-[1400px] mx-auto px-6 pt-16 text-center text-foreground/60">
+          <p className="text-lg font-bold text-foreground mb-2">{user?.name || "Student"}</p>
+          <p className="text-sm">Unable to load profile overview right now. Please try refreshing.</p>
+        </main>
+      </div>
+    );
+  }
 
   const solvedEasy = data.solvedByDifficulty?.easy || 0;
   const solvedMed  = data.solvedByDifficulty?.medium || 0;

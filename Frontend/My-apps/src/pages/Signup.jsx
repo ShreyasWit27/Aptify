@@ -14,18 +14,37 @@ function Signup() {
     email: "",
     password: "",
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const navigate = useNavigate();
   const { login } = useAuth();
 
   const onSubmitHandler = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setAlertMsg("");
 
+    const cleanName = formData.name.trim();
+    const cleanEmail = formData.email.trim();
+
+    if (cleanName.length < 2) {
+      setAlertMsg("Name must be at least 2 characters");
+      return;
+    }
+    if (!cleanEmail) {
+      setAlertMsg("Please enter a valid email address");
+      return;
+    }
+    if (formData.password.length < 6) {
+      setAlertMsg("Password must be at least 6 characters");
+      return;
+    }
+
+    setIsSubmitting(true);
     try {
       const data = await registerUser({
-        name: formData.name.trim(),
-        email: formData.email.trim(),
+        name: cleanName,
+        email: cleanEmail,
         password: formData.password,
       });
 
@@ -34,9 +53,11 @@ function Signup() {
       }
 
       login(data.user, data.token);
-      navigate("/dashboard"); // Redirecting to dashboard as per standard flow
+      navigate("/dashboard", { replace: true }); // Redirecting to dashboard as per standard flow
     } catch (err) {
       setAlertMsg(err.message || "Signup failed");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -160,12 +181,13 @@ function Signup() {
             </div>
 
             <motion.button
-              whileHover={{ scale: 1.01 }}
-              whileTap={{ scale: 0.99 }}
+              whileHover={{ scale: isSubmitting ? 1 : 1.01 }}
+              whileTap={{ scale: isSubmitting ? 1 : 0.99 }}
               type="submit"
-              className="btn-primary py-3 text-sm font-bold shadow-lg shadow-primary/20 mt-2"
+              disabled={isSubmitting}
+              className="btn-primary py-3 text-sm font-bold shadow-lg shadow-primary/20 mt-2 disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              Create Account
+              {isSubmitting ? "Creating Account..." : "Create Account"}
             </motion.button>
 
             <div className="flex items-center gap-3 my-1">

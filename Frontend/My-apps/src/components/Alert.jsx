@@ -22,13 +22,14 @@ const Alert = ({ msg, shut }) => {
               <h4 className="text-xs font-bold uppercase tracking-widest text-rose-500 mb-0.5">
                 Attention Required
               </h4>
-              <p className="text-sm text-foreground/70 font-medium leading-tight truncate">
+              <p className="text-sm text-foreground/70 font-medium leading-tight break-words">
                 {msg}
               </p>
             </div>
 
             {/* Close Button */}
             <button 
+              type="button"
               onClick={shut}
               className="w-8 h-8 rounded-lg hover:bg-foreground/5 flex items-center justify-center transition-colors text-foreground/40 hover:text-foreground"
             >
