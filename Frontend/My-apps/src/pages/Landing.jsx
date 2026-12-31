@@ -273,7 +273,7 @@ const LandingPage = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-[10px] font-black uppercase tracking-widest text-foreground/40">Aptify⚡</p>
-                      <p className="text-lg font-heading font-bold tracking-tight mt-0.5">Welcome back, <span className="text-primary italic">Viraj</span></p>
+                      <p className="text-lg font-heading font-bold tracking-tight mt-0.5">Welcome back, <span className="text-primary italic">Shreyash</span></p>
                     </div>
                     <div className="glass-card px-3 py-1.5 text-xs font-bold text-accent flex items-center gap-1.5 rounded-full">
                       🔥 14 day streak
